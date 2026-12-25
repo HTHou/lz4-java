@@ -61,7 +61,7 @@ final class LZ4JNISafeDecompressor extends LZ4SafeDecompressor {
   public final int decompress(byte[] src, int srcOff, int srcLen, byte[] dest, int destOff, int maxDestLen) {
     SafeUtils.checkRange(src, srcOff, srcLen);
     SafeUtils.checkRange(dest, destOff, maxDestLen);
-    final int result = LZ4JNI.LZ4_decompress_safe(src, null, srcOff, srcLen, dest, null, destOff, maxDestLen);
+    final int result = NativeBindings.decompress(src, null, srcOff, srcLen, dest, null, destOff, maxDestLen);
     if (result < 0) {
       throw new LZ4Exception(errorMessage(result));
     }
@@ -151,7 +151,7 @@ final class LZ4JNISafeDecompressor extends LZ4SafeDecompressor {
     }
 
     final int result = prefixLen == 0
-        ? LZ4JNI.LZ4_decompress_safe(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen)
+        ? NativeBindings.decompress(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen)
         : LZ4JNI.LZ4_decompress_safe_usingDict(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen, prefixLen);
     if (result < 0) {
       throw new LZ4Exception(errorMessage(result));

@@ -86,7 +86,7 @@ now always uses the (slower) safe Java implementation, regardless of which facto
 
 `LZ4Factory` and `XXHashFactory` provide the following implementations, which all produce compatible output:
 
-- `nativeInstance()`: JNI bindings to the reference C implementation.
+- `nativeInstance()`: Native bindings to the reference C implementation (JNI and, on Java 22+, FFM).
 - `safeInstance()`: A pure Java port. On Java 9 and newer, on platforms with fast unaligned memory access (x86,
   aarch64, ppc64le), it reads, writes and compares several bytes at a time with `VarHandle` and `Arrays.mismatch`,
   still without `sun.misc.Unsafe`.
@@ -100,17 +100,22 @@ implementation (temporary files, class loaders).
 
 ### Multi-release jar
 
-The Java 9+ code of `safeInstance()` is in `META-INF/versions/9` of the jar, so tools that rewrite or analyze the jar
-must handle multi-release jars:
+The jar includes Java 9 optimizations for `safeInstance()` in `META-INF/versions/9` and Java 22
+Foreign Function & Memory (FFM) bindings for `nativeInstance()` in `META-INF/versions/22`.
+On Java 22+, the fast compressor and safe decompressor without a dictionary use FFM when available.
+Direct buffers use ordinary downcalls. Calls involving heap arrays use critical downcalls only when
+both the input size and destination capacity passed to the call are at most 64 KiB. Critical calls
+can delay JVM safepoints. Larger heap calls, other native operations and older native libraries
+continue to use JNI. Set `-Dlz4java.disableFFM=true` at startup to use JNI throughout.
 
-- **Shading with relocation:** maven-shade-plugin (3.2.1 to 3.6.2) relocates the contents of `META-INF/versions/9`
-  classes, not their path. If the shaded jar keeps `Multi-Release: true`, its unrelocated
-  `META-INF/versions/9/net/jpountz/...` entry shadows a regular lz4-java on the same class path. Exclude
-  `META-INF/versions/9/net/jpountz/**` from the shaded jar; the relocated copy then uses the Java 7 code, which it
-  would do anyway.
-- **jdeps** refuses a multi-release jar on the class path without `--multi-release`, e.g. `--multi-release 9`.
-- **Tools that only read Java 8 class files**, such as ProGuard before 6.0 or ASM before 6.0, reject the Java 9 class.
-  Exclude `META-INF/versions/9/**` for them.
+Tools that rewrite or analyze the jar must handle multi-release jars.
+
+- **Shading with relocation:** maven-shade-plugin (3.2.1 to 3.6.2) relocates class contents but can
+  leave versioned paths unchanged. Those classes can shadow a regular lz4-java on the same class path.
+  Exclude `META-INF/versions/*/net/jpountz/**` from the shaded jar to use the base classes.
+- **jdeps** requires a target release for multi-release jars, e.g. `--multi-release 22`.
+- **Older bytecode tools** may reject Java 9 or Java 22 class files. Exclude the corresponding
+  version directories when processing the jar with those tools.
 
 ## Examples
 

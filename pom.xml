@@ -209,6 +209,23 @@
             </configuration>
           </execution>
           <execution>
+            <id>compile-java22</id>
+            <phase>compile</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <release>22</release>
+              <compileSourceRoots>
+                <compileSourceRoot>${project.basedir}/src/java22</compileSourceRoot>
+              </compileSourceRoots>
+              <multiReleaseOutput>true</multiReleaseOutput>
+              <encoding>${project.build.sourceEncoding}</encoding>
+              <debug>true</debug>
+              <fork>true</fork>
+            </configuration>
+          </execution>
+          <execution>
             <id>default-testCompile</id>
             <phase>test-compile</phase>
             <goals>
@@ -298,9 +315,7 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <version>${surefire.version}</version>
       </plugin>
-      <!-- Surefire tests target/classes, where Java 9+ does not apply META-INF/versions. Rerun the tests that reach the
-           safe Java implementations against the multi-release jar so the Java 9+ ByteArrays is tested too. The stream
-           and factory tests mostly run the JNI code, which the jar does not change. -->
+      <!-- Surefire uses target/classes. Exercise Java 9 ByteArrays and Java 22 native bindings in the packaged jar. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
@@ -317,6 +332,7 @@
           <includes>
             <include>net/jpountz/util/MultiReleaseJarTest.java</include>
             <include>net/jpountz/lz4/LZ4Test.java</include>
+            <include>net/jpountz/lz4/NativeBindingsTest.java</include>
             <include>net/jpountz/lz4/OutOfBoundsTest.java</include>
             <include>net/jpountz/lz4/OverlappingMatchTest.java</include>
             <include>net/jpountz/lz4/UtilsTest.java</include>

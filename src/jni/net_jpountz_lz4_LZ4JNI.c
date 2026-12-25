@@ -533,3 +533,12 @@ JNIEXPORT jint JNICALL Java_net_jpountz_lz4_LZ4JNI_LZ4_1compress_1HC_1extStateHC
 
   return compressed;
 }
+
+// Use distinct C ABI exports so loaderLookup cannot bind another library's liblz4.
+JNIEXPORT int lz4java_compress(const char *src, char *dst, int size, int capacity) {
+  return LZ4_compress_default(src, dst, size, capacity);
+}
+
+JNIEXPORT int lz4java_decompress(const char *src, char *dst, int size, int capacity) {
+  return LZ4_decompress_safe(src, dst, size, capacity);
+}
