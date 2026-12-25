@@ -72,7 +72,7 @@ public final class LZ4JNIHCFastResetCompressor extends AbstractLZ4JNIFastResetCo
    * @param compressionLevel compression level (1-17, higher = better compression)
    */
   LZ4JNIHCFastResetCompressor(int compressionLevel) {
-    super(LZ4JNI.LZ4_createStreamHC(), "Failed to allocate LZ4 HC state");
+    super(NativeBindings.create(true), "Failed to allocate LZ4 HC state");
     if (compressionLevel > MAX_COMPRESSION_LEVEL) {
       compressionLevel = MAX_COMPRESSION_LEVEL;
     } else if (compressionLevel < 1) {
@@ -93,14 +93,14 @@ public final class LZ4JNIHCFastResetCompressor extends AbstractLZ4JNIFastResetCo
   @Override
   protected int compressNative(long ptr, byte[] srcArr, ByteBuffer srcBuf, int srcOff, int srcLen,
                                byte[] destArr, ByteBuffer destBuf, int destOff, int maxDestLen) {
-    return LZ4JNI.LZ4_compress_HC_extStateHC_fastReset(
+    return NativeBindings.resetHC(
       ptr, srcArr, srcBuf, srcOff, srcLen,
       destArr, destBuf, destOff, maxDestLen, compressionLevel);
   }
 
   @Override
   protected void freeState(long ptr) {
-    LZ4JNI.LZ4_freeStreamHC(ptr);
+    NativeBindings.free(ptr, true);
   }
 
   @Override

@@ -72,7 +72,7 @@ public final class LZ4JNIFastResetCompressor extends AbstractLZ4JNIFastResetComp
    * @param acceleration acceleration factor (1 = default, higher = faster but less compression)
    */
   LZ4JNIFastResetCompressor(int acceleration) {
-    super(LZ4JNI.LZ4_createStream(), "Failed to allocate LZ4 state");
+    super(NativeBindings.create(false), "Failed to allocate LZ4 state");
     if (acceleration < MIN_ACCELERATION) {
       acceleration = MIN_ACCELERATION;
     } else if (acceleration > MAX_ACCELERATION) {
@@ -93,14 +93,14 @@ public final class LZ4JNIFastResetCompressor extends AbstractLZ4JNIFastResetComp
   @Override
   protected int compressNative(long ptr, byte[] srcArr, ByteBuffer srcBuf, int srcOff, int srcLen,
                                byte[] destArr, ByteBuffer destBuf, int destOff, int maxDestLen) {
-    return LZ4JNI.LZ4_compress_fast_extState_fastReset(
+    return NativeBindings.reset(
       ptr, srcArr, srcBuf, srcOff, srcLen,
       destArr, destBuf, destOff, maxDestLen, acceleration);
   }
 
   @Override
   protected void freeState(long ptr) {
-    LZ4JNI.LZ4_freeStream(ptr);
+    NativeBindings.free(ptr, false);
   }
 
   @Override

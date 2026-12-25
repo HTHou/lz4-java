@@ -80,7 +80,7 @@ final class LZ4JNISafeDecompressor extends LZ4SafeDecompressor {
     if (!NO_NATIVE_PREFIX) {
       final int result;
       try {
-        result = LZ4JNI.LZ4_decompress_safe_usingDict(src, null, srcOff, srcLen, dest, null, destOff, maxDestLen, prefixLen);
+        result = NativeBindings.decompressPrefix(src, null, srcOff, srcLen, dest, null, destOff, maxDestLen, prefixLen);
       } catch (UnsatisfiedLinkError e) {
         NO_NATIVE_PREFIX = true;
         return safeInstance().decompressWithPrefix(src, srcOff, srcLen, dest, destOff, maxDestLen, prefixLen);
@@ -152,7 +152,7 @@ final class LZ4JNISafeDecompressor extends LZ4SafeDecompressor {
 
     final int result = prefixLen == 0
         ? NativeBindings.decompress(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen)
-        : LZ4JNI.LZ4_decompress_safe_usingDict(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen, prefixLen);
+        : NativeBindings.decompressPrefix(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen, prefixLen);
     if (result < 0) {
       throw new LZ4Exception(errorMessage(result));
     }

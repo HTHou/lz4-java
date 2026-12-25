@@ -333,9 +333,12 @@
             <include>net/jpountz/util/MultiReleaseJarTest.java</include>
             <include>net/jpountz/lz4/LZ4Test.java</include>
             <include>net/jpountz/lz4/NativeBindingsTest.java</include>
+            <include>net/jpountz/lz4/LZ4FastResetTest.java</include>
+            <include>net/jpountz/lz4/LZ4FrameLinkedBlocksTest.java</include>
             <include>net/jpountz/lz4/OutOfBoundsTest.java</include>
             <include>net/jpountz/lz4/OverlappingMatchTest.java</include>
             <include>net/jpountz/lz4/UtilsTest.java</include>
+            <include>net/jpountz/xxhash/HashBindingsTest.java</include>
             <include>net/jpountz/xxhash/XXHash32Test.java</include>
             <include>net/jpountz/xxhash/XXHash64Test.java</include>
             <include>net/jpountz/fuzz/*Test.java</include>

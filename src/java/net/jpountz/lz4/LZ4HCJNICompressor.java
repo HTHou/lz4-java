@@ -43,7 +43,7 @@ final class LZ4HCJNICompressor extends LZ4Compressor {
   public int compress(byte[] src, int srcOff, int srcLen, byte[] dest, int destOff, int maxDestLen) {
     SafeUtils.checkRange(src, srcOff, srcLen);
     SafeUtils.checkRange(dest, destOff, maxDestLen);
-    final int result = LZ4JNI.LZ4_compressHC(src, null, srcOff, srcLen, dest, null, destOff, maxDestLen, compressionLevel);
+    final int result = NativeBindings.compressHC(src, null, srcOff, srcLen, dest, null, destOff, maxDestLen, compressionLevel);
     if (result <= 0) {
       throw new LZ4Exception();
     }
@@ -74,7 +74,7 @@ final class LZ4HCJNICompressor extends LZ4Compressor {
         destBuf = dest;
       }
 
-      final int result = LZ4JNI.LZ4_compressHC(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen, compressionLevel);
+      final int result = NativeBindings.compressHC(srcArr, srcBuf, srcOff, srcLen, destArr, destBuf, destOff, maxDestLen, compressionLevel);
       if (result <= 0) {
         throw new LZ4Exception();
       }

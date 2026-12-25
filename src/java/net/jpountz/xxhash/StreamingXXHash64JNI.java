@@ -24,7 +24,7 @@ import static net.jpountz.util.SafeUtils.checkRange;
  * The methods are synchronized to avoid a race condition
  * between freeing the native memory in finalize() and using it in
  * reset(), getValue(), and update().  Note that GC can call finalize()
- * after calling checkState() and before using XXHashJNI if the caller
+ * after calling checkState() and before using the native state if the caller
  * does not retain a reference to this object.
  */
 final class StreamingXXHash64JNI extends StreamingXXHash64 {
@@ -44,7 +44,7 @@ final class StreamingXXHash64JNI extends StreamingXXHash64 {
 
   StreamingXXHash64JNI(long seed) {
     super(seed);
-    state = XXHashJNI.XXH64_init(seed);
+    state = HashBindings.create(seed, 64);
   }
 
   private void checkState() {
@@ -57,29 +57,29 @@ final class StreamingXXHash64JNI extends StreamingXXHash64 {
   public synchronized void reset() {
     checkState();
     // create the new state first so that a failed init leaves this instance usable
-    final long newState = XXHashJNI.XXH64_init(seed);
-    XXHashJNI.XXH64_free(state);
+    final long newState = HashBindings.create(seed, 64);
+    HashBindings.free(state, 64);
     state = newState;
   }
 
   @Override
   public synchronized long getValue() {
     checkState();
-    return XXHashJNI.XXH64_digest(state);
+    return HashBindings.XXH64_digest(state);
   }
 
   @Override
   public synchronized void update(byte[] bytes, int off, int len) {
     checkState();
     checkRange(bytes, off, len);
-    XXHashJNI.XXH64_update(state, bytes, off, len);
+    HashBindings.XXH64_update(state, bytes, off, len);
   }
 
   @Override
   public synchronized void close() {
     if (state != 0) {
       super.close();
-      XXHashJNI.XXH64_free(state);
+      HashBindings.free(state, 64);
       state = 0;
     }
   }
@@ -90,7 +90,7 @@ final class StreamingXXHash64JNI extends StreamingXXHash64 {
     super.finalize();
     if (state != 0) {
       // free memory
-      XXHashJNI.XXH64_free(state);
+      HashBindings.free(state, 64);
       state = 0;
     }
   }

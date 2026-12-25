@@ -287,3 +287,50 @@ JNIEXPORT void JNICALL Java_net_jpountz_xxhash_XXHashJNI_XXH64_1free
   XXH64_freeState((XXH64_state_t*) state);
 
 }
+
+// Fixed-width C ABI for FFM. State ownership stays with the JNI create/free pair.
+JNIEXPORT jint lz4java_xxh32(const void *input, jint len, jint seed) {
+  return (jint) XXH32(input, len, seed);
+}
+
+JNIEXPORT void lz4java_xxh32_update(XXH32_state_t *state, const void *input, jint len) {
+  XXH32_update(state, input, len);
+}
+
+JNIEXPORT jint lz4java_xxh32_digest(const XXH32_state_t *state) {
+  return (jint) XXH32_digest(state);
+}
+
+JNIEXPORT jlong lz4java_xxh64(const void *input, jint len, jlong seed) {
+  return (jlong) XXH64(input, len, seed);
+}
+
+JNIEXPORT void lz4java_xxh64_update(XXH64_state_t *state, const void *input, jint len) {
+  XXH64_update(state, input, len);
+}
+
+JNIEXPORT jlong lz4java_xxh64_digest(const XXH64_state_t *state) {
+  return (jlong) XXH64_digest(state);
+}
+
+JNIEXPORT void *lz4java_xxh_create(jlong seed, int bits) {
+  if (bits == 32) {
+    XXH32_state_t *state = XXH32_createState();
+    if (state && XXH32_reset(state, (unsigned)seed) != XXH_OK) {
+      XXH32_freeState(state);
+      return NULL;
+    }
+    return state;
+  }
+  XXH64_state_t *state = XXH64_createState();
+  if (state && XXH64_reset(state, seed) != XXH_OK) {
+    XXH64_freeState(state);
+    return NULL;
+  }
+  return state;
+}
+
+JNIEXPORT void lz4java_xxh_free(void *state, int bits) {
+  if (bits == 32) XXH32_freeState((XXH32_state_t *)state);
+  else XXH64_freeState((XXH64_state_t *)state);
+}

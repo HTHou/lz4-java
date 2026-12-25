@@ -542,3 +542,33 @@ JNIEXPORT int lz4java_compress(const char *src, char *dst, int size, int capacit
 JNIEXPORT int lz4java_decompress(const char *src, char *dst, int size, int capacity) {
   return LZ4_decompress_safe(src, dst, size, capacity);
 }
+
+JNIEXPORT int lz4java_bound(int size) {
+  return LZ4_compressBound(size);
+}
+
+JNIEXPORT int lz4java_prefix(const char *src, char *dst, int size, int capacity, int prefix) {
+  return LZ4_decompress_safe_usingDict(src, dst, size, capacity, dst - prefix, prefix);
+}
+
+JNIEXPORT int lz4java_hc(const char *src, char *dst, int size, int capacity, int level) {
+  return LZ4_compress_HC(src, dst, size, capacity, level);
+}
+
+JNIEXPORT void *lz4java_create(int hc) {
+  if (hc) return LZ4_createStreamHC();
+  return LZ4_createStream();
+}
+
+JNIEXPORT void lz4java_free(void *state, int hc) {
+  if (hc) LZ4_freeStreamHC((LZ4_streamHC_t *)state);
+  else LZ4_freeStream((LZ4_stream_t *)state);
+}
+
+JNIEXPORT int lz4java_reset(void *state, const char *src, char *dst, int size, int capacity, int acceleration) {
+  return LZ4_compress_fast_extState_fastReset(state, src, dst, size, capacity, acceleration);
+}
+
+JNIEXPORT int lz4java_reset_hc(void *state, const char *src, char *dst, int size, int capacity, int level) {
+  return LZ4_compress_HC_extStateHC_fastReset(state, src, dst, size, capacity, level);
+}

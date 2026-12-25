@@ -32,12 +32,28 @@ class NativeBindingsTest {
     assertEquals(versioned, NativeBindings.class.getResource("NativeBindings.class")
         .toString().contains("META-INF/versions/22/"));
     if (versioned && System.getProperty("lz4.testFFM") != null) {
-      for (String name : new String[]{"COMPRESS_HEAP", "COMPRESS_DIRECT", "DECOMPRESS_HEAP", "DECOMPRESS_DIRECT"}) {
+      for (String name : new String[]{"COMPRESS_HEAP", "COMPRESS_DIRECT", "DECOMPRESS_HEAP", "DECOMPRESS_DIRECT",
+          "CREATE", "FREE", "BOUND", "HC", "RESET_HC", "RESET_DIRECT", "RESET_HEAP", "PREFIX_HEAP", "PREFIX_DIRECT"}) {
         var field = NativeBindings.class.getDeclaredField(name);
         field.setAccessible(true);
         assertEquals(Boolean.getBoolean("lz4.testFFM"), field.get(null) != null, name);
       }
     }
+  }
+
+  @Test
+  void directHighCompressionAndBound() {
+    LZ4Factory factory = LZ4Factory.nativeInstance();
+    byte[] data = new byte[4096];
+    new Random(73).nextBytes(data);
+    int bound = NativeBindings.compressBound(data.length);
+    assertEquals(factory.highCompressor().maxCompressedLength(data.length), bound);
+    ByteBuffer input = buffer(true, data.length).put(2, data);
+    ByteBuffer compressed = buffer(true, bound);
+    int n = factory.highCompressor(10).compress(input, 2, data.length, compressed, 3, bound);
+    ByteBuffer output = buffer(true, data.length);
+    assertEquals(data.length, factory.safeDecompressor().decompress(compressed, 3, n, output, 4, data.length));
+    assertArrayEquals(data, read(output, data.length));
   }
 
   private static ByteBuffer buffer(boolean direct, int size) {

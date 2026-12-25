@@ -102,11 +102,15 @@ implementation (temporary files, class loaders).
 
 The jar includes Java 9 optimizations for `safeInstance()` in `META-INF/versions/9` and Java 22
 Foreign Function & Memory (FFM) bindings for `nativeInstance()` in `META-INF/versions/22`.
-On Java 22+, the fast compressor and safe decompressor without a dictionary use FFM when available.
-Direct buffers use ordinary downcalls. Calls involving heap arrays use critical downcalls only when
-both the input size and destination capacity passed to the call are at most 64 KiB. Critical calls
-can delay JVM safepoints. Larger heap calls, other native operations and older native libraries
-continue to use JNI. Set `-Dlz4java.disableFFM=true` at startup to use JNI throughout.
+On Java 22+, FFM covers fast compression, safe decompression with or without a prefix,
+FastReset, XXHash32 and XXHash64 (including streaming), and native state allocation and release.
+High compression (including HC FastReset) uses FFM for direct-to-direct transfers only.
+
+Direct buffers use ordinary downcalls. Critical downcalls can delay JVM safepoints, so calls
+involving heap arrays use JNI for high compression or when the input length or destination
+capacity supplied to the call exceeds 64 KiB. The deprecated native fast decompressor stays
+on JNI. Missing FFM exports in older libraries fall back to JNI. Set
+`-Dlz4java.disableFFM=true` at startup to use JNI throughout.
 
 Tools that rewrite or analyze the jar must handle multi-release jars.
 

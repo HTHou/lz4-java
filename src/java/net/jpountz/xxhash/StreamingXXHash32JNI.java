@@ -23,7 +23,7 @@ import static net.jpountz.util.SafeUtils.checkRange;
  * The methods are synchronized to avoid a race condition
  * between freeing the native memory in finalize() and using it in
  * reset(), getValue(), and update().  Note that GC can call finalize()
- * after calling checkState() and before using XXHashJNI if the caller
+ * after calling checkState() and before using the native state if the caller
  * does not retain a reference to this object.
  */
 final class StreamingXXHash32JNI extends StreamingXXHash32 {
@@ -43,7 +43,7 @@ final class StreamingXXHash32JNI extends StreamingXXHash32 {
 
   StreamingXXHash32JNI(int seed) {
     super(seed);
-    state = XXHashJNI.XXH32_init(seed);
+    state = HashBindings.create(seed, 32);
   }
 
   private void checkState() {
@@ -56,29 +56,29 @@ final class StreamingXXHash32JNI extends StreamingXXHash32 {
   public synchronized void reset() {
     checkState();
     // create the new state first so that a failed init leaves this instance usable
-    final long newState = XXHashJNI.XXH32_init(seed);
-    XXHashJNI.XXH32_free(state);
+    final long newState = HashBindings.create(seed, 32);
+    HashBindings.free(state, 32);
     state = newState;
   }
 
   @Override
   public synchronized int getValue() {
     checkState();
-    return XXHashJNI.XXH32_digest(state);
+    return HashBindings.XXH32_digest(state);
   }
 
   @Override
   public synchronized void update(byte[] bytes, int off, int len) {
     checkState();
     checkRange(bytes, off, len);
-    XXHashJNI.XXH32_update(state, bytes, off, len);
+    HashBindings.XXH32_update(state, bytes, off, len);
   }
 
   @Override
   public synchronized void close() {
     if (state != 0) {
       super.close();
-      XXHashJNI.XXH32_free(state);
+      HashBindings.free(state, 32);
       state = 0;
     }
   }
@@ -88,7 +88,7 @@ final class StreamingXXHash32JNI extends StreamingXXHash32 {
     super.finalize();
     if (state != 0) {
       // free memory
-      XXHashJNI.XXH32_free(state);
+      HashBindings.free(state, 32);
       state = 0;
     }
   }
