@@ -1,0 +1,52 @@
+name: LZ4 ARM64 Xcode 16.4 comparison
+on:
+  push:
+    branches: [bench/xcode16-lz4-214]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      SOURCE_DATE_EPOCH: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: zulu
+          java-version: '25'
+      - name: Build both variants with the macOS JNI arguments in pom.xml
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ls /Applications | grep Xcode
+          uname -m
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          cc --version
+          xcrun --show-sdk-version
+          git submodule status
+          mkdir out
+          for mode in default disabled; do
+            flag=
+            if [[ $mode == disabled ]]; then flag=-mno-outline; fi
+            cc -O3 -fPIC -dynamiclib $flag -mmacosx-version-min=10.9 \
+              -Isrc/lz4/lib -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" \
+              src/jni/net_jpountz_lz4_LZ4JNI.c src/jni/net_jpountz_xxhash_XXHashJNI.c \
+              src/lz4/lib/{lz4,lz4hc,xxhash}.c -o out/liblz4-java.dylib
+            mv out/liblz4-java.dylib out/$mode.dylib
+            otool -tvV out/$mode.dylib | awk '/^_LZ4_decompress_safe:/{a=1;next} /^_/{a=0} a&&/bl.*OUTLINED/{n++}END{print "Outlined calls:", n+0}'
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: xcode16-lz4
+          path: out/*.dylib
+      - name: Time identical blocks
+        run: |
+          cc -O3 -Isrc/lz4/lib bench214.c -o bench214
+          ./bench214 ./out/default.dylib ./out/disabled.dylib
